@@ -4,7 +4,6 @@ from typing import Annotated
 from sqlmodel import select
 import time
 
-TokenPublic, TokenCreate, TokenUpdate, Token = schemas.TokenPublic, schemas.TokenCreate, schemas.TokenUpdate, schemas.Token
 dbsession = database.SessionDep
 app = FastAPI()
 
@@ -33,33 +32,33 @@ async def traffic_monitor(request: Request, call_next):
 def startup():
     database.create_db_and_tables()
 
-@app.post("/create", response_model=TokenPublic)
-def createToken(token: TokenCreate, session: dbsession):
-    token_db = Token.model_validate(token)
+@app.post("/create", response_model=schemas.TokenPublic)
+def createToken(token: schemas.TokenCreate, session: dbsession):
+    token_db = schemas.Token.model_validate(token)
     session.add(token_db)
     session.commit()
     session.refresh(token_db)
     return token_db
 
-@app.get("/tokens/", response_model=list[TokenPublic])
+@app.get("/tokens/", response_model=list[schemas.TokenPublic])
 def showTokens(
     session: dbsession,
     offset: int = 0,
     limit: Annotated[int, Query(le=100)] = 100,
 ): 
-    tokens = session.exec(select(Token).offset(offset=offset).limit(limit)).all()
+    tokens = session.exec(select(schemas.Token).offset(offset=offset).limit(limit)).all()
     return tokens
 
-@app.get("/tokens/{token_id}", response_model=TokenPublic)
+@app.get("/tokens/{token_id}", response_model=schemas.TokenPublic)
 def showToken(token_id: int, session: dbsession):
-    token = session.get(Token, token_id)
+    token = session.get(schemas.Token, token_id)
     if not token:
         raise HTTPException(status_code=404, detail="Token is not found")
     return token
 
-@app.patch("/tokens/{token_id}", response_model=TokenPublic)
-async def update_token(token_id: int, token: TokenUpdate, session: dbsession):
-    token_db = session.get(Token, token_id)
+@app.patch("/tokens/{token_id}", response_model=schemas.TokenPublic)
+async def update_token(token_id: int, token: schemas.TokenUpdate, session: dbsession):
+    token_db = session.get(schemas.Token, token_id)
     if not token_db:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Token is not found")
     token_data = token.model_dump(exclude_unset=True)
@@ -71,7 +70,7 @@ async def update_token(token_id: int, token: TokenUpdate, session: dbsession):
 
 @app.delete('/tokens/{token_id}')
 def deleteToken(token_id: int, session: dbsession):
-    token = session.get(Token, token_id)
+    token = session.get(schemas.Token, token_id)
     if not token:
         raise HTTPException(status_code=404, detail="Token is not found")
     session.delete(token)
